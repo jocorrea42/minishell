@@ -53,6 +53,8 @@ void	free_arr(char **split_arr)
 	int	i;
 
 	i = 0;
+	if (!split_arr)
+		return ;
 	while (split_arr[i])
 	{
 		free(split_arr[i]);

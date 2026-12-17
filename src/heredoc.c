@@ -10,17 +10,17 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+
 #include "minishell.h"
 
 void	get_doc(char *end, int fd[2], t_tools *tools)
 {
 	char	*line;
 
-	if (dup2(tools->fd_in, STDIN_FILENO) < 0)
-		ft_exit(DUP, tools);
 	signal(SIGINT, SIG_DFL);
 	line = readline("> ");
-	while (line && ft_strncmp(end, line, ft_strlen(end)))
+	while (line && (ft_strlen(line) != ft_strlen(end)
+			|| ft_strncmp(end, line, ft_strlen(end))))
 	{
 		write(fd[1], line, ft_strlen(line));
 		write(fd[1], "\n", 1);
@@ -30,50 +30,78 @@ void	get_doc(char *end, int fd[2], t_tools *tools)
 	close(fd[0]);
 	close(fd[1]);
 	free(line);
-	ft_exit(-1, tools);
+	flush(tools, 1);
+	exit(0);
 }
 
 int	heredoc(char *end, t_tools *tools)
 {
 	int		fd[2];
+	int		status;
 	pid_t	pid;
 
 	if (pipe(fd) == -1)
 		ft_exit(PIPE_ERR, tools);
 	signal(SIGINT, SIG_IGN);
-	if (!isatty(STDIN_FILENO))
-		close(STDIN_FILENO);
 	pid = fork();
 	if (pid < 0)
 		ft_exit(FORK, tools);
 	if (pid == 0)
 		get_doc(end, fd, tools);
-	waitpid(pid, &g_status, 0);
+	waitpid(pid, &status, 0);
 	close(fd[1]);
 	signal(SIGINT, handle_sigint);
-	if (g_status == 2)
+	if (WIFSIGNALED(status) && WTERMSIG(status) == SIGINT)
 	{
-		g_status = 1;
+		g_status = 130;
 		close(fd[0]);
 		return (-1);
 	}
-	g_status = 0;
 	return (fd[0]);
+}
+
+void	close_heredocs(t_simple_cmd *cmd)
+{
+	t_redir	*rd;
+
+	while (cmd)
+	{
+		rd = cmd->rd;
+		while (rd)
+		{
+			if (rd->tk == LESS_LESS && rd->fd >= 0)
+				close(rd->fd);
+			if (rd->tk == LESS_LESS)
+				rd->fd = -2;
+			rd = rd->next;
+		}
+		cmd = cmd->next;
+	}
 }
 
 int	check_heredoc(t_simple_cmd *cmd, t_tools *tools)
 {
-	t_redir	*tmp;
+	t_simple_cmd	*tmp;
+	t_redir			*rd;
 
-	tmp = cmd->rd;
-	while (cmd->rd)
+	tmp = cmd;
+	while (tmp)
 	{
-		if (cmd->rd->tk == LESS_LESS)
-			cmd->rd->fd = heredoc(cmd->rd->arg, tools);
-		if (cmd->rd->fd == -1)
-			return (-1);
-		cmd->rd = cmd->rd->next;
+		rd = tmp->rd;
+		while (rd)
+		{
+			if (rd->tk == LESS_LESS)
+			{
+				rd->fd = heredoc(rd->arg, tools);
+				if (rd->fd == -1)
+				{
+					close_heredocs(cmd);
+					return (-1);
+				}
+			}
+			rd = rd->next;
+		}
+		tmp = tmp->next;
 	}
-	cmd->rd = tmp;
 	return (0);
 }

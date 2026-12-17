@@ -34,7 +34,7 @@ void	rm_quote(t_scanner *lst, int i, t_tools *tools)
 	if (!sub)
 		ft_exit(MALLOC, tools);
 	sub2 = ft_substr(lst->str, i + 1, ft_strlen(lst->str));
-	if (!sub)
+	if (!sub2)
 	{
 		free(sub);
 		ft_exit(MALLOC, tools);

@@ -46,6 +46,18 @@ t_redir	*redir_init(t_scanner *slist, t_tools *tools)
 		ft_exit(MALLOC, tools);
 	redir->tk = slist->token;
 	redir->arg = slist->next->str;
+	redir->fd = -2;
 	redir->next = NULL;
 	return (redir);
+}
+
+int	redir_open(t_redir *rd)
+{
+	if (rd->tk == LESS_LESS)
+		return (rd->fd);
+	if (rd->tk == LESS)
+		return (open(rd->arg, O_RDONLY));
+	if (rd->tk == GREAT)
+		return (open(rd->arg, O_WRONLY | O_CREAT | O_TRUNC, 0644));
+	return (open(rd->arg, O_WRONLY | O_CREAT | O_APPEND, 0644));
 }

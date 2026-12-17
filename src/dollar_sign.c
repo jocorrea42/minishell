@@ -35,7 +35,7 @@ int	dollar_join(t_tools *tools, t_scanner *list, int d_len, int i[2])
 	free(tmp[0]);
 	free(tmp[1]);
 	free(tmp[2]);
-	if (!tools->slist->str)
+	if (!list->str)
 		ft_exit(MALLOC, tools);
 	return (len);
 }
@@ -47,15 +47,17 @@ int	handle_dollar(t_tools *tools, t_scanner *lst, int j)
 
 	i[0] = j;
 	i[1] = 0;
+	d_len = dollar_len(lst->str, i[0]);
 	while (tools->envp[i[1]])
 	{
-		d_len = dollar_len(lst->str, i[0]);
 		if (!ft_strncmp(&lst->str[i[0] + 1],
-				tools->envp[i[1]], d_len))
+				tools->envp[i[1]], d_len)
+			&& tools->envp[i[1]][d_len] == '=')
 			return (dollar_join(tools, lst, d_len, i));
 		i[1]++;
 	}
-	return (ft_error(ENV));
+	i[1] = -1;
+	return (dollar_join(tools, lst, d_len, i));
 }
 
 int	question_mark(t_scanner *lst, int i, t_tools *tools)
@@ -83,9 +85,8 @@ int	dollar_sign(t_scanner *lst, int i, int quotes, t_tools *tools)
 			i = handle_quotes(lst, i, lst->str[i], tools);
 		else if (lst->str[i] == '$' && lst->str[i + 1] == '?')
 			i = question_mark(lst, i, tools);
-		else if (lst->str[i] == '$'
-			&& !(lst->str[i + 1] == '|' || lst->str[i + 1] == ' '
-				|| lst->str[i + 1] == '\0'))
+		else if (lst->str[i] == '$' && (ft_isalpha(lst->str[i + 1])
+				|| lst->str[i + 1] == '_'))
 			i = handle_dollar(tools, lst, i);
 		else
 			i++;

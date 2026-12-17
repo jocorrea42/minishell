@@ -10,67 +10,90 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+
 #include "minishell.h"
 
-void	infile(t_simple_cmd *cmd, t_tools *tools)
+static int	apply_redir(t_redir *rd, t_tools *tools)
 {
 	int	fd;
+	int	target;
 
-	fd = 0;
-	if (cmd->rd->tk == LESS_LESS)
-		fd = cmd->rd->fd;
-	else if (cmd->rd->tk == LESS)
-		fd = open(cmd->rd->arg, O_RDONLY);
-	if (fd > 0 && dup2(fd, STDIN_FILENO) < 0)
-		ft_exit(DUP, tools);
-	if (fd > 0)
-		close(fd);
-}
-
-void	redir_driver(t_simple_cmd *cmd, t_tools *tools)
-{
-	int		fd;
-
-	fd = 0;
-	while (cmd->rd)
+	target = STDOUT_FILENO;
+	if (rd->tk == LESS || rd->tk == LESS_LESS)
+		target = STDIN_FILENO;
+	fd = redir_open(rd);
+	if (fd < 0)
 	{
-		if (cmd->rd->tk == GREAT_GREAT)
-		{
-			fd = open(cmd->rd->arg, O_CREAT | O_RDWR | O_APPEND, 0644);
-			if (fd < 0)
-				ft_exit(OPEN, tools);
-		}
-		else if (cmd->rd->tk == GREAT)
-		{
-			fd = open(cmd->rd->arg, O_CREAT | O_RDWR | O_TRUNC, 0644);
-			if (fd < 0)
-				ft_exit(OPEN, tools);
-		}
-		if (fd > 0 && dup2(fd, STDOUT_FILENO) < 0)
-			ft_exit(DUP, tools);
-		if (fd > 0)
-			close(fd);
-		infile(cmd, tools);
-		cmd->rd = cmd->rd->next;
+		ft_putstr_fd("minishell: ", 2);
+		perror(rd->arg);
+		return (-1);
 	}
+	if (dup2(fd, target) < 0)
+		ft_exit(DUP, tools);
+	if (fd != target)
+		close(fd);
+	if (rd->tk == LESS_LESS)
+		rd->fd = -2;
+	return (0);
 }
 
-int	pre_exec(t_tools *tools)
+int	redir_driver(t_simple_cmd *cmd, t_tools *tools)
 {
-	if (tools->cmds->arg[0] && !ft_strncmp(tools->cmds->arg[0], "exit", 4)
-		&& !tools->cmds->arg[0][4])
-		ms_exit(tools, tools->cmds);
-	else if (tools->cmds->arg[0]
-		&& !ft_strncmp(tools->cmds->arg[0], "export", 6)
-		&& !tools->cmds->arg[0][6])
-		ms_export(tools, tools->cmds->arg);
-	else if (tools->cmds->arg[0] && !ft_strncmp(tools->cmds->arg[0], "unset", 5)
-		&& !tools->cmds->arg[0][5])
-		ms_unset(tools, tools->cmds);
-	else if (tools->cmds->arg[0] && !ft_strncmp(tools->cmds->arg[0], "cd", 2)
-		&& !tools->cmds->arg[0][2])
-		ms_cd(tools, tools->cmds);
+	t_redir	*rd;
+
+	rd = cmd->rd;
+	while (rd)
+	{
+		if (apply_redir(rd, tools) == -1)
+			return (-1);
+		rd = rd->next;
+	}
+	return (0);
+}
+
+int	is_parent_builtin(t_simple_cmd *cmd)
+{
+	if (!cmd->arg || !cmd->arg[0])
+		return (0);
+	return (!ft_strncmp(cmd->arg[0], "cd", 3)
+		|| !ft_strncmp(cmd->arg[0], "export", 7)
+		|| !ft_strncmp(cmd->arg[0], "unset", 6)
+		|| !ft_strncmp(cmd->arg[0], "exit", 5));
+}
+
+int	pre_exec(t_tools *tools, t_simple_cmd *cmd)
+{
+	if (!ft_strncmp(cmd->arg[0], "exit", 5))
+		ms_exit(tools, cmd);
+	else if (!ft_strncmp(cmd->arg[0], "export", 7))
+		ms_export(tools, cmd->arg);
+	else if (!ft_strncmp(cmd->arg[0], "unset", 6))
+		ms_unset(tools, cmd);
+	else if (!ft_strncmp(cmd->arg[0], "cd", 3))
+		ms_cd(tools, cmd);
 	else
 		return (0);
 	return (1);
+}
+
+int	run_parent_builtin(t_tools *tools, t_simple_cmd *cmd)
+{
+	tools->fd_in = dup(STDIN_FILENO);
+	tools->fd_out = dup(STDOUT_FILENO);
+	if (cmd->rd && redir_driver(cmd, tools) == -1)
+		g_status = 1;
+	else
+		pre_exec(tools, cmd);
+	if (tools->fd_in >= 0)
+	{
+		dup2(tools->fd_in, STDIN_FILENO);
+		close(tools->fd_in);
+	}
+	if (tools->fd_out >= 0)
+	{
+		dup2(tools->fd_out, STDOUT_FILENO);
+		close(tools->fd_out);
+	}
+	close_heredocs(tools->cmds);
+	return (0);
 }

@@ -12,9 +12,9 @@
 
 int	ft_atoi(const char *str)
 {
-	int	i;
-	int	sig;
-	int	res;
+	int			i;
+	int			sig;
+	long long	res;
 
 	i = 0;
 	sig = 1;
@@ -27,12 +27,14 @@ int	ft_atoi(const char *str)
 			sig *= -1;
 		i++;
 	}
-	if (!(str[i] >= '0' && str[i] <= '9'))
-		return (0);
 	while (str[i] >= '0' && str[i] <= '9')
 	{
 		res = (str[i] - '0') + (res * 10);
+		if (res > 2147483648LL)
+			res = 2147483648LL;
 		i++;
 	}
-	return (res * sig);
+	if (sig > 0 && res > 2147483647LL)
+		return (2147483647);
+	return ((int)(sig * res));
 }

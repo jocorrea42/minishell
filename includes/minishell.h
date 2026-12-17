@@ -21,6 +21,8 @@
 # include <readline/history.h>
 # include <sys/types.h>
 # include <sys/wait.h>
+# include <errno.h>
+# include <string.h>
 # include "../libft/libft.h"
 
 extern int	g_status;
@@ -36,7 +38,8 @@ typedef enum s_error
 	OPEN,
 	CD,
 	NO_DIR,
-	OLDPWD
+	OLDPWD,
+	NO_HOME
 }	t_error;
 
 typedef enum s_tokens
@@ -114,13 +117,21 @@ int			executor(t_tools *tools);
 int			flush(t_tools *tools, int x);
 void		free_cmd(t_simple_cmd *cmd);
 t_redir		*redir_init(t_scanner *slist, t_tools *tools);
-void		redir_driver(t_simple_cmd *cmd, t_tools *tools);
+int			redir_driver(t_simple_cmd *cmd, t_tools *tools);
 int			var_exists(char **envp, char *var);
 void		change_var(t_tools *tools, char *new, int i);
 void		add_var(t_tools *tools, char *new_var);
 void		rm_var(t_tools *tools, int j);
-int			pre_exec(t_tools *tools);
-// builtins
+int			pre_exec(t_tools *tools, t_simple_cmd *cmd);
+int			is_parent_builtin(t_simple_cmd *cmd);
+int			run_parent_builtin(t_tools *tools, t_simple_cmd *cmd);
+void		close_heredocs(t_simple_cmd *cmd);
+int			redir_open(t_redir *rd);
+int			wait_children(int count, pid_t last);
+void		exit_numeric_error(t_tools *tools);
+void		id_error(char *who, char *arg);
+long long	parse_exit_arg(t_tools *tools, char *arg);
+void		exec_from_path(t_tools *tools, t_simple_cmd *cmd);
 void		ms_echo(t_simple_cmd *cmd, t_tools *tools);
 int			ms_cd(t_tools *tools, t_simple_cmd *cmd);
 void		ms_pwd(t_tools *tools);
@@ -128,7 +139,6 @@ int			ms_export(t_tools *tools, char **arg);
 int			ms_unset(t_tools *tools, t_simple_cmd *cmd);
 int			ms_env(t_tools *tools, int x);
 int			ms_exit(t_tools *tools, t_simple_cmd *cmd);
-// errors
 void		ft_exit(t_error err, t_tools *tools);
 int			ft_error(t_error err);
 void		exec_err(char *cmd, int status, t_tools *tools);

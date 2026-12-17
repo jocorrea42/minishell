@@ -18,14 +18,16 @@ int	main(int argc, char **argv, char **envp)
 
 	if (argc != 1)
 	{
-		printf("Error: No arguments accepted\n");
-		return (0);
+		ft_putendl_fd("Error: No arguments accepted", 2);
+		return (1);
 	}
 	signal(SIGINT, handle_sigint);
 	signal(SIGQUIT, SIG_IGN);
 	g_status = 0;
-	tools.reset = 0;
+	ft_bzero(&tools, sizeof(tools));
 	tools.envp = ft_arrdup(envp);
+	if (!tools.envp)
+		return (1);
 	while (argv)
 	{
 		find_pwd(&tools);

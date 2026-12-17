@@ -16,6 +16,8 @@ void	*ft_calloc(size_t n, size_t size)
 {
 	void	*ptr;
 
+	if (size && n > (size_t)-1 / size)
+		return (NULL);
 	ptr = (void *)malloc(n * size);
 	if (!ptr)
 		return (NULL);

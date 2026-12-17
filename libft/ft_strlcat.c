@@ -23,7 +23,7 @@ size_t	ft_strlcat(char *dest, char const *src, size_t size)
 	j = 0;
 	len_d = ft_strlen(dest);
 	len_s = ft_strlen(src);
-	if (size < 1)
+	if (size <= len_d)
 		return (len_s + size);
 	while (src[j] && i < size - 1)
 	{

@@ -35,7 +35,7 @@ int	var_exists(char **envp, char *var)
 		if (!ft_strncmp(envp[i], var, len))
 			return (i);
 	}
-	return (0);
+	return (-1);
 }
 
 void	change_var(t_tools *tools, char *new, int i)

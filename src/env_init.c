@@ -16,11 +16,18 @@ int	add_lvl(t_tools	*tools, int i)
 {
 	int		lvl;
 	char	*tmp;
+	char	*joined;
 
 	lvl = ft_atoi(&tools->envp[i][6]) + 1;
-	free(tools->envp[i]);
 	tmp = ft_itoa(lvl);
-	tools->envp[i] = ft_strjoin("SHLVL=", tmp);
+	if (!tmp)
+		return (0);
+	joined = ft_strjoin("SHLVL=", tmp);
+	if (joined)
+	{
+		free(tools->envp[i]);
+		tools->envp[i] = joined;
+	}
 	free(tmp);
 	return (0);
 }
@@ -45,6 +52,8 @@ int	find_pwd(t_tools *tools)
 			tools->home = ft_strdup(&tools->envp[i][5]);
 		i++;
 	}
+	if (!tools->pwd)
+		tools->pwd = getcwd(NULL, 0);
 	return (0);
 }
 
@@ -69,15 +78,20 @@ int	parse_envp(t_tools *tools)
 	char	*tmp;
 
 	path_from_envp = find_path(tools->envp);
+	if (!path_from_envp)
+		ft_exit(MALLOC, tools);
 	tools->paths = ft_split(path_from_envp, ':');
 	free(path_from_envp);
+	if (!tools->paths)
+		ft_exit(MALLOC, tools);
 	i = 0;
 	while (tools->paths[i])
 	{
-		if (ft_strncmp(&tools->paths[i][ft_strlen(tools->paths[i]) - 1],
-			"/", 1) != 0)
+		if (tools->paths[i][ft_strlen(tools->paths[i]) - 1] != '/')
 		{
 			tmp = ft_strjoin(tools->paths[i], "/");
+			if (!tmp)
+				ft_exit(MALLOC, tools);
 			free(tools->paths[i]);
 			tools->paths[i] = tmp;
 		}

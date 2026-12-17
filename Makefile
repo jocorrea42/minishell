@@ -18,13 +18,19 @@ FT_INC		= $(FT)/libft.h
 
 FT			= ./libft
 FT_LNK		= -L$(FT) -lft
-FT_LIB		= $(FT)libft.a
+FT_LIB		= $(FT)/libft.a
 
 SRC_DIR		= src/
 OBJ_DIR		= obj/
-COMFLAGS	= -I/Users/$(USER)/.brew/opt/readline/include
-LINKFLAGS	= -L/Users/$(USER)/.brew/opt/readline/lib -lreadline
-CFLAGS		= -I $(INC) -MMD -Wall -Werror -Wextra -fsanitize=address -g
+BREW_RL		= $(shell brew --prefix readline 2>/dev/null)
+ifneq ($(BREW_RL),)
+COMFLAGS	= -I$(BREW_RL)/include
+LINKFLAGS	= -L$(BREW_RL)/lib -lreadline
+else
+COMFLAGS	=
+LINKFLAGS	= -lreadline
+endif
+CFLAGS		= -I $(INC) -MMD -Wall -Werror -Wextra
 RM			= rm -f
 
 ################################################################################
@@ -82,16 +88,17 @@ B_OBJ		=	$(OBJ)
 ### RULES
 ################################################################################
 
-all:
-		@$(MAKE) -C $(FT)
-		@$(MAKE) $(NAME)
+all:		$(NAME)
+
+$(FT_LIB):
+			@$(MAKE) -C $(FT)
 
 $(OBJ_DIR)%.o: %.c Makefile
 			@mkdir -p $(dir $@)
 			@echo "${BLUE} ◎ $(BROWN)Compiling   ${MAGENTA}→   $(CYAN)$< $(DEF_COLOR)"
 			@$(CC) $(CFLAGS) $(COMFLAGS) -c $< -o $@
 
-$(NAME):	$(OBJ)
+$(NAME):	$(OBJ) $(FT_LIB)
 			@$(CC) $(CFLAGS) $(OBJ) $(FT_LNK) $(LINKFLAGS) -o $(NAME)
 			@echo "$(GREEN)\nCreated ${NAME} ✓$(DEF_COLOR)\n"
 
@@ -114,6 +121,6 @@ re:			fclean all
 			@echo "$(GREEN)Cleaned and rebuilt everything for $(NAME)!$(DEF_COLOR)"
 
 norm:
-			@norminette $(SRC) $(INC)minishell.h $(FT) | grep -v Norme -B1 || true
+			@norminette $(SRC) $(INC)/minishell.h $(FT) | grep -v Norme -B1 || true
 
 .PHONY:		all clean fclean re norm

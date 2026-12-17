@@ -50,17 +50,16 @@ int	arg_count(t_scanner *scanner, t_simple_cmd *cmd)
 	{
 		if (tmp->token)
 		{
-			if (tmp->next && tmp->next->str)
-			{
-				cmd->nr += 2;
-				tmp = tmp->next;
-				arg++;
-			}
-			else
+			if (!tmp->next || !tmp->next->str)
 				return (-1);
+			cmd->nr += 2;
+			arg += 2;
+			tmp = tmp->next->next;
+			continue ;
 		}
+		if (tmp->str)
+			arg++;
 		tmp = tmp->next;
-		arg++;
 	}
 	return (arg);
 }
@@ -100,7 +99,7 @@ int	command_built(t_scanner **tmp, t_tools **tools)
 	cmd = new_cmd_node(tools);
 	cmd->na = arg_count(*tmp, cmd);
 	if (cmd->na < 0)
-		return (-1);
+		return (ft_error(SYNTAX));
 	cmd->arg = (char **)malloc((cmd->na - cmd->nr + 1) * sizeof(char *));
 	if (!cmd->arg)
 		ft_exit(MALLOC, *tools);
@@ -109,7 +108,7 @@ int	command_built(t_scanner **tmp, t_tools **tools)
 	{
 		if ((*tmp)->str)
 			cmd->arg[++i] = (*tmp)->str;
-		else
+		else if ((*tmp)->token)
 		{
 			if (new_redir(tmp, &cmd, tools) == -1)
 				return (-1);

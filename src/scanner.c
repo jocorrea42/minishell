@@ -20,21 +20,24 @@ int	add_token(char *str, t_tokens token, t_tools *tools)
 	new = (t_scanner *)malloc(sizeof(t_scanner));
 	if (!new)
 		ft_exit(MALLOC, tools);
-	new->str = NULL;
+	if (!str && token == 0)
+	{
+		free(new);
+		return (0);
+	}
+	new->str = str;
 	new->token = token;
 	new->next = NULL;
-	if (str)
-		new->str = str;
 	if (!tools->slist)
 	{
 		tools->slist = new;
 		new->prev = NULL;
-		return (0);
+		return (1);
 	}
 	last = ft_lastlist(tools->slist);
 	new->prev = last;
 	last->next = new;
-	return (0);
+	return (1);
 }
 
 t_tokens	minishell_token(char c)
@@ -64,13 +67,15 @@ int	no_token_push(char *str, int i, t_tools *tools)
 		}
 		if (is_space(str[i + j]))
 		{
-			add_token(ft_substr(str, i, j), 0, tools);
+			if (!add_token(ft_substr(str, i, j), 0, tools))
+				ft_exit(MALLOC, tools);
 			return (i + j);
 		}
 		else
 			j++;
 	}
-	add_token(ft_substr(str, i, j), 0, tools);
+	if (!add_token(ft_substr(str, i, j), 0, tools))
+		ft_exit(MALLOC, tools);
 	return (i + j);
 }
 

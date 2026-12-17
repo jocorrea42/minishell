@@ -35,7 +35,7 @@ char	**ft_arrdup(char **arr)
 		if (rtn[i] == NULL)
 		{
 			free_arr(rtn);
-			return (rtn);
+			return (NULL);
 		}
 		i++;
 	}
@@ -77,16 +77,19 @@ int	safe_init(t_tools *tools, t_scanner *list, char *tmp[3], int ij[3])
 	tmp[0] = ft_substr(list->str, 0, ij[0]);
 	if (!tmp[0])
 		ft_exit(MALLOC, tools);
-	tmp[1] = ft_substr(tools->envp[ij[1]], ij[2] + 1,
-			(ft_strlen(tools->envp[ij[1]]) - ij[2] - 1));
+	if (ij[1] < 0)
+		tmp[1] = ft_strdup("");
+	else
+		tmp[1] = ft_substr(tools->envp[ij[1]], ij[2] + 1,
+				(ft_strlen(tools->envp[ij[1]]) - ij[2] - 1));
 	if (!tmp[1])
 	{
 		free(tmp[0]);
 		ft_exit(MALLOC, tools);
 	}
 	tmp[2] = ft_strjoin(tmp[0], tmp[1]);
-	len = ft_strlen(tmp[2]);
 	free(tmp[0]);
+	len = ft_strlen(tmp[2]);
 	if (!tmp[2])
 	{
 		free(tmp[1]);
@@ -101,10 +104,9 @@ int	dollar_len(char *str, int i)
 
 	j = 0;
 	i++;
-	while (str[i] && str[i] != '$' && str[i] != ' '
-		&& str[i] != 34 && str[i] != 39
-		&& str[i] != '=' && str[i] != '-'
-		&& str[i] != ':')
+	if (!ft_isalpha(str[i]) && str[i] != '_')
+		return (0);
+	while (ft_isalnum(str[i]) || str[i] == '_')
 	{
 		i++;
 		j++;

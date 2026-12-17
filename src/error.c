@@ -15,15 +15,15 @@
 void	ft_exit(t_error err, t_tools *tools)
 {
 	if (err == MALLOC)
-		printf("Error: Failed to allocate memory\n");
+		ft_putendl_fd("Error: Failed to allocate memory", 2);
 	else if (err == FORK)
-		printf("Error: Failed to fork a process\n");
+		ft_putendl_fd("Error: Failed to fork a process", 2);
 	else if (err == PIPE_ERR)
-		printf("Error: Failed to create a pipe\n");
+		ft_putendl_fd("Error: Failed to create a pipe", 2);
 	else if (err == DUP)
-		printf("Error: Failed to duplicate a file\n");
+		ft_putendl_fd("Error: Failed to duplicate a file", 2);
 	else if (err == OPEN)
-		printf("Error: Failed to open a file\n");
+		ft_putendl_fd("Error: Failed to open a file", 2);
 	flush(tools, 1);
 	exit(1);
 }
@@ -31,35 +31,47 @@ void	ft_exit(t_error err, t_tools *tools)
 int	ft_error(t_error err)
 {
 	g_status = 1;
+	if (err == SYNTAX)
+		g_status = 2;
 	if (err == ENV)
-		printf("Error: Invalid environment variable\n");
+		ft_putendl_fd("Error: Invalid environment variable", 2);
 	else if (err == SYNTAX)
-		printf("Error: Invalid syntax\n");
+		ft_putendl_fd("Error: Invalid syntax", 2);
 	else if (err == CD)
-		printf("cd: Too many arguments\n");
+		ft_putendl_fd("cd: Too many arguments", 2);
 	else if (err == NO_DIR)
-		printf("cd: No such file or directory\n");
+		ft_putendl_fd("cd: No such file or directory", 2);
 	else if (err == OLDPWD)
-		printf("cd: OLDPWD not set\n");
+		ft_putendl_fd("cd: OLDPWD not set", 2);
+	else if (err == NO_HOME)
+		ft_putendl_fd("cd: HOME not set", 2);
 	return (-1);
 }
 
 int	quote_error(int quote)
 {
 	if (quote == 34)
-		printf("Error: unclosed dquotes\n");
+		ft_putendl_fd("Error: unclosed dquotes", 2);
 	else
-		printf("Error: unclosed quotes\n");
+		ft_putendl_fd("Error: unclosed quotes", 2);
 	g_status = 1;
 	return (-1);
 }
 
+void	exit_numeric_error(t_tools *tools)
+{
+	ft_putendl_fd("exit: Numeric argument required", 2);
+	flush(tools, 1);
+	exit(2);
+}
+
 void	exec_err(char *cmd, int status, t_tools *tools)
 {
+	ft_putstr_fd(cmd, 2);
 	if (status == 127)
-		printf("%s: Command not found\n", cmd);
+		ft_putendl_fd(": Command not found", 2);
 	else
-		printf("%s: Permission denied\n", cmd);
+		ft_putendl_fd(": Permission denied", 2);
 	flush(tools, 1);
 	exit(status);
 }

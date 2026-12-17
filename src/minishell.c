@@ -50,41 +50,46 @@ int	flush(t_tools *tools, int x)
 	{
 		clear_history();
 		free_arr(tools->envp);
+		tools->envp = NULL;
 	}
 	if (tools->paths)
 		free_arr(tools->paths);
-	if (tools->pwd)
-		free(tools->pwd);
-	if (tools->old_pwd)
-		free(tools->old_pwd);
-	if (tools->home)
-		free(tools->home);
-	if (tools->args)
-		free(tools->args);
+	tools->paths = NULL;
+	free(tools->pwd);
+	tools->pwd = NULL;
+	free(tools->old_pwd);
+	tools->old_pwd = NULL;
+	free(tools->home);
+	tools->home = NULL;
+	free(tools->args);
+	tools->args = NULL;
 	if (tools->cmds)
 		free_cmd(tools->cmds);
+	tools->cmds = NULL;
 	if (tools->slist)
 		ft_clearlist(tools->slist);
+	tools->slist = NULL;
 	return (0);
 }
 
 int	expander(t_scanner *lst, t_tools *tools)
 {
 	int			i;
+	int			quoted;
 
 	while (lst)
 	{
 		i = 0;
-		while (lst->str && lst->str[i])
+		quoted = lst->str && (ft_strchr(lst->str, 34)
+				|| ft_strchr(lst->str, 39));
+		if (lst->str)
+			i = dollar_sign(lst, 0, 0, tools);
+		if (i == -1)
+			return (-1);
+		if (lst->str && !lst->str[0] && !quoted)
 		{
-			if (lst->str[i] == 34 || lst->str[i] == 39)
-				i = handle_quotes(lst, i, lst->str[i], tools);
-			else if (lst->str[i] == '$')
-				i = dollar_sign(lst, i, 0, tools);
-			else
-				i++;
-			if (i == -1)
-				return (-1);
+			free(lst->str);
+			lst->str = NULL;
 		}
 		lst = lst->next;
 	}
@@ -93,8 +98,6 @@ int	expander(t_scanner *lst, t_tools *tools)
 
 int	minishell(t_tools *tools)
 {
-	t_redir	*tmp;
-
 	tools_init(tools);
 	tools->args = readline("\033[1;32mminishell> \033[0m");
 	if (tools->args == NULL)
@@ -108,11 +111,6 @@ int	minishell(t_tools *tools)
 		return (0);
 	if (parser(&tools) == -1)
 		return (0);
-	if (tools->rd)
-	{
-		tmp = tools->cmds->rd;
-		tools->cmds->rd = tmp;
-	}
 	executor(tools);
 	return (0);
 }
